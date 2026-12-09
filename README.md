@@ -32,6 +32,8 @@ The system handles real time data that comes from sensors to allow the NCC to kn
 
 ## System Architecture
 
+![Architectural diagram](./architecture/architecture.png)
+
 ---
 
 ## Implementation Overview
@@ -39,6 +41,8 @@ The system handles real time data that comes from sensors to allow the NCC to kn
 ---
 
 ## Repository Links
+
+[Final Project](https://github.com/andyung17/CST8916-Final-Project)
 
 [Dashboard](https://github.com/andyung17/rideau-canal-dashboard)
 
