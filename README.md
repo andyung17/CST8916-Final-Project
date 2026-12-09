@@ -124,7 +124,51 @@ az iot hub device-identity create --hub-name $hub --device-id fifth-avenue
 az iot hub device-identity create --hub-name $hub --device-id nac
 ```
 
-4. 
+4. Clone Simulator
+
+Clone the simulator repo. 
+
+[Sensor Simulation](https://github.com/andyung17/rideau-canal-sensor-simulation)
+
+5. Add Connection Strings to the Simulators envrionment file
+
+Each device gets its own connection string and add it to the  local `env` file for the `sensor-simulation` repo
+
+```bash
+cs() { az iot hub device-identity connection-string show --hub-name "$hub" --device-id "$1" --query connectionString -o tsv | tr -d '\r'; }
+
+cat > .env <<EOF
+DOWS_LAKE_CONNECTION_STRING=$(cs dows-lake)
+FIFTH_AVENUE_CONNECTION_STRING=$(cs fifth-avenue)
+NAC_CONNECTION_STRING=$(cs nac)
+EOF
+```
+
+6. Run the Simulator
+
+Run the simulator to start sending data from each device every 10 seconds. Install the dependencies and run the simulator file.
+
+```bash
+pip install -r requirements.txt
+python sensor_simulator.py
+```
+
+7. Verify Messages are sent to IoT Hub
+
+Verify the messages are being sent to the IoT hub from the three devices. Monitor -> Metrics to see if they are being recieved.
+
+![metrics](./screenshots/02-iot-hub-metrics.png)
+
+1. Create the Cosmos DB account
+
+Create Cosmos DB to store the 5 minute aggregate of the data for the dashboard. Serverless is ideal here since weare using a small scale project
+
+```bash
+cosmos="cosmos-rideau-au-be"
+az cosmosdb create --name "$cosmos" --resource-group rg-rideau-canal \
+    --locations regionName=belgiumcentral --capabilities EnableServerless
+```
+
 
 ---
 
@@ -133,6 +177,8 @@ az iot hub device-identity create --hub-name $hub --device-id nac
 ---
 
 ## Challenges and Solutions
+- Had some issues running the commands, switched to WSL and installed some libraries to run some of the `az` commands
+- Had to change resources from Canada-central to belgium-central due to no capacity in that region
 
 ---
 
