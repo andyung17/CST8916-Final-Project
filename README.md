@@ -93,6 +93,39 @@ The system handles real time data that comes from sensors to allow the NCC to kn
 
 ## Setup Instructions
 
+**Prerequisites**: Have both the Dashboard and Sensor repos completed
+
+Steps can be done in the portal or through the CLI
+
+1. Login into Azure 
+```
+az login
+```
+
+2. Create a Resource Group
+
+Create a resource group for the all resources and services
+
+```
+az group create --name rg-rideau-canal --location canadacentral
+```
+
+3. Create your IoT Hub and Devices
+
+Pick a name for the hub, add it to the same resource group, and add the devices for each location.
+
+```
+$hub = "iothub-rideau-yourinitials"
+
+az iot hub create --name $hub --resource-group rg-rideau-canal --sku F1 --partition-count 2
+
+az iot hub device-identity create --hub-name $hub --device-id dows-lake
+az iot hub device-identity create --hub-name $hub --device-id fifth-avenue
+az iot hub device-identity create --hub-name $hub --device-id nac
+```
+
+4. 
+
 ---
 
 ## Results and Analysis
