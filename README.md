@@ -291,6 +291,28 @@ Run stream analytics to enrich the data to include the saftey status
 
 Check Azure Blob Storage and CosmosDB to see if the data exist in the containers
 
+18. Deploy to App Service
+
+Clone the rideau canal dashboard repo. From the root of the [Dashboard](https://github.com/andyung17/rideau-canal-dashboard) directory we will deploy the application to App Service.
+
+```
+app="rideau-canal-dashboard-yourinitials"
+cosmos="cosmos-rideau-au-be"
+
+cat > .env <<EOF
+COSMOS_ENDPOINT=$(az cosmosdb show --name "$cosmos" --resource-group rg-rideau-canal --query documentEndpoint -o tsv | tr -d '\r')
+COSMOS_KEY=$(az cosmosdb keys list --name "$cosmos" --resource-group rg-rideau-canal --query primaryMasterKey -o tsv | tr -d '\r')
+COSMOS_DATABASE=RideauCanalDB
+COSMOS_CONTAINER=SensorAggregations
+PORT=3000
+LOCATIONS=Dow's Lake,Fifth Avenue,NAC
+STALE_MINUTES=15
+DEMO_MODE=false
+EOF
+
+az webapp up --name "$app" --resource-group rg-rideau-canal \
+  --runtime "NODE:22-lts" --sku F1 --location belgiumcentral
+```
 
 ---
 
