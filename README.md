@@ -206,21 +206,21 @@ az storage container create --account-name "$storage" \
 
 Create stream analytics to aggregate the data for the dashboard.
 
-![alt text](./Setup/streamanalytics.png)
+![alt text](./setup/streamanalytics.png)
 
 13. Add Input to Stream Analytics
 
 This allows the data from the IoT Hub to be analyzed by the Stream Analytics
 
-![alt text](./Setup/iot_input.png)
+![alt text](./setup/iot_input.png)
 
 14. Add an Output
 
 Connect Stream Analytics to CosmosDB and Azure Blob Storage for data to viewed for the dashboard and recording historical data.
 
-![alt text](./Setup/cosmosdb.png)
+![alt text](./setup/cosmosdb.png)
 
-![alt text](./Setup/blobstorage.png)
+![alt text](./setup/blobstorage.png)
 
 15. Add the Query to Stream Analytics
 
