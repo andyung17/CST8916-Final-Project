@@ -9,3 +9,6 @@
 
 ## Links
 
+[Dashboard](https://github.com/andyung17/rideau-canal-dashboard)
+
+[Sensor Simulation](https://github.com/andyung17/rideau-canal-sensor-simulation)
