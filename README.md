@@ -34,6 +34,41 @@ The system handles real time data that comes from sensors to allow the NCC to kn
 
 ![Architectural diagram](./architecture/architecture.png)
 
+### Data Flow
+1. Python simulator sends data in a JSON format from each of the three locations every second. Example below from a sensor
+
+```json
+{
+  "type": "object",
+  "required": ["deviceId", "location", "timestamp", "iceThickness", "surfaceTemperature", "snowAccumulation", "externalTemperature"],
+  "properties": {
+    "deviceId": { "type": "string" },
+    "location": { "type": "string", "enum": ["Dow's Lake", "Fifth Avenue", "NAC"] },
+    "timestamp": { "type": "string", "format": "date-time" },
+    "iceThickness": { "type": "number", "minimum": 0 },
+    "surfaceTemperature": { "type": "number" },
+    "snowAccumulation": { "type": "number", "minimum": 0 },
+    "externalTemperature": { "type": "number" }
+  }
+}
+```
+
+2. Azure IoT Hub recieves the messages from the "devices" (simulator)
+3. Stream Analytics groups the readings of the data into 5 minute windows for each location and finds the average, minimum, and maximum. Using some calculation, adds a safteyStatus.
+4. Results are written to two different storage depending on purpose. CosmosDB will hold the live daata and Azure Blob Storage will hold archive data.
+5. The Express app on the App Service will query CosmosDB for data
+6. The dashboard in the browser uses two different endpoints `/api/latest` and `/api/history` every 30 seconds to update the status and metrics
+
+### Azure Services
+
+| Service | Role in this system |
+| --- | --- |
+| Azure IoT Hub | Receives sensor messages from the devices |
+| Azure Stream Analytics | Aggregates readings into 5-minute windows and calculates safety status |
+| Azure Cosmos DB | Stores the aggregated results the dashboard reads |
+| Azure Blob Storage | Archives the results as historical data |
+| Azure App Service | Hosts the Express API and the dashboard |
+
 ---
 
 ## Implementation Overview
