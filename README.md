@@ -6,3 +6,47 @@
 **Semester**: Fall 2026 <br/>
 
 ---
+
+## Student Information
+
+---
+
+## Scenario Overview
+
+---
+
+## System Architecture
+
+---
+
+## Implementation Overview
+
+---
+
+## Repository Links
+
+---
+
+## Video Demonstration
+
+---
+
+## Setup Instructions
+
+---
+
+## Results and Analysis
+
+---
+
+## Challenges and Solutions
+
+---
+
+## AI Tool Disclosure
+
+---
+
+## References
+
+---
