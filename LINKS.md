@@ -7,8 +7,23 @@
 
 ---
 
-## Links
+## Repository Links
 
-[Dashboard](https://github.com/andyung17/rideau-canal-dashboard)
+### 1. Main Documentation Repository
 
-[Sensor Simulation](https://github.com/andyung17/rideau-canal-sensor-simulation)
+- **URL:** [Final Project](https://github.com/andyung17/CST8916-Final-Project)
+- **Description:** Complete project documentation, architecture, screenshots, and guides
+
+### 2. Sensor Simulation Repository
+
+- **URL:** [Sensor Simulation](https://github.com/andyung17/rideau-canal-sensor-simulation)
+- **Description:** IoT sensor simulator code
+
+### 3. Web Dashboard Repository
+
+- **URL:** [Dashboard](https://github.com/andyung17/CST8916-Final-Project)
+- **Description:** Web dashboard application
+
+## Demo
+
+- **Video Demo:** [YouTube]

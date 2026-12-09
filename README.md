@@ -40,6 +40,10 @@ The system handles real time data that comes from sensors to allow the NCC to kn
 
 ## Repository Links
 
+[Dashboard](https://github.com/andyung17/rideau-canal-dashboard)
+
+[Sensor Simulation](https://github.com/andyung17/rideau-canal-sensor-simulation)
+
 ---
 
 ## Video Demonstration
