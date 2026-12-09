@@ -185,7 +185,7 @@ az cosmosdb create --name "$cosmos" --resource-group rg-rideau-canal \
 ## AI Tool Disclosure
 - **Tool:** Claude
 - **Purpose:** Code generation, debugging
-- **Extent:** Had AI help create the dashboards, sensors, and review my thought process in design and azure resource creations
+- **Extent:** Had AI help create the dashboards, sensors, and give me the CLI commands to create Azure resources. It also reviewed my thought process in design. Final Project `README` was written by me with the other two `READMEs` being written by the AI tool
 
 ---
 
