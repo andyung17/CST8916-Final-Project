@@ -159,7 +159,7 @@ Verify the messages are being sent to the IoT hub from the three devices. Monito
 
 ![metrics](./screenshots/02-iot-hub-metrics.png)
 
-1. Create the Cosmos DB account
+8. Create the Cosmos DB account
 
 Create Cosmos DB to store the 5 minute aggregate of the data for the dashboard. Serverless is ideal here since weare using a small scale project
 
@@ -168,6 +168,128 @@ cosmos="cosmos-rideau-au-be"
 az cosmosdb create --name "$cosmos" --resource-group rg-rideau-canal \
     --locations regionName=belgiumcentral --capabilities EnableServerless
 ```
+
+9. Create the Cosmos DB containers
+
+The container is where the is stored. We will use `location` as the partition key.   
+
+```bash
+az cosmosdb sql database create --account-name "$cosmos" \
+    --resource-group rg-rideau-canal --name RideauCanalDB
+
+az cosmosdb sql container create --account-name "$cosmos" \
+    --resource-group rg-rideau-canal --database-name RideauCanalDB \
+    --name SensorAggregations --partition-key-path "/location"
+```
+
+10. Create Storage Account
+
+Storage account holds the historical data and archives it.
+
+```bash
+storage="strideaucanalau"
+az storage account create --name "$storage" --resource-group rg-rideau-canal \
+    --location canadacentral --sku Standard_LRS
+```
+
+
+11. Create the Blob Storage container
+
+The historical data container receives the aggregated d ata from Stream Analytics
+
+```bash
+az storage container create --account-name "$storage" \
+    --name historical-data --auth-mode key
+```
+
+12. Create a Stream Analytics Job
+
+Create stream analytics to aggregate the data for the dashboard.
+
+![alt text](./Setup/streamanalytics.png)
+
+13. Add Input to Stream Analytics
+
+This allows the data from the IoT Hub to be analyzed by the Stream Analytics
+
+![alt text](./Setup/iot_input.png)
+
+14. Add an Output
+
+Connect Stream Analytics to CosmosDB and Azure Blob Storage for data to viewed for the dashboard and recording historical data.
+
+![alt text](./Setup/cosmosdb.png)
+
+![alt text](./Setup/blobstorage.png)
+
+15. Add the Query to Stream Analytics
+
+This query will be necessary to analyze the simulated data to then determine the saftey condition
+
+```sql
+-- Rideau Canal Skateway: Stream Analytics query
+--
+-- Input:   [iothub-input]      IoT Hub, JSON readings every 10 s per device
+-- Outputs: [cosmosdb-output]   Cosmos DB, RideauCanalDB / SensorAggregations
+--          [blob-output]       Blob Storage, historical-data container
+--
+-- Step 1: group readings into 5-minute tumbling windows per location.
+-- Step 2: add the document id and the safety status.
+-- Step 3: send the same result to both outputs.
+
+WITH Aggregated AS (
+    SELECT
+        location,
+        System.Timestamp() AS windowEnd,
+        ROUND(AVG(iceThickness), 2)         AS avgIceThickness,
+        MIN(iceThickness)                   AS minIceThickness,
+        MAX(iceThickness)                   AS maxIceThickness,
+        ROUND(AVG(surfaceTemperature), 2)   AS avgSurfaceTemperature,
+        MIN(surfaceTemperature)             AS minSurfaceTemperature,
+        MAX(surfaceTemperature)             AS maxSurfaceTemperature,
+        MAX(snowAccumulation)               AS maxSnowAccumulation,
+        ROUND(AVG(externalTemperature), 2)  AS avgExternalTemperature,
+        COUNT(*)                            AS readingCount
+    FROM [iothub-input] TIMESTAMP BY [timestamp]
+    GROUP BY location, TumblingWindow(minute, 5)
+),
+
+Classified AS (
+    SELECT
+        -- Document id: {location}-{window end timestamp}
+        CONCAT(location, '-', CAST(windowEnd AS nvarchar(max))) AS id,
+        location,
+        windowEnd,
+        avgIceThickness,
+        minIceThickness,
+        maxIceThickness,
+        avgSurfaceTemperature,
+        minSurfaceTemperature,
+        maxSurfaceTemperature,
+        maxSnowAccumulation,
+        avgExternalTemperature,
+        readingCount,
+        CASE
+            WHEN avgIceThickness >= 30 AND avgSurfaceTemperature <= -2 THEN 'Safe'
+            WHEN avgIceThickness >= 25 AND avgSurfaceTemperature <= 0  THEN 'Caution'
+            ELSE 'Unsafe'
+        END AS safetyStatus
+    FROM Aggregated
+)
+
+SELECT * INTO [cosmosdb-output] FROM Classified
+
+SELECT * INTO [blob-output] FROM Classified
+
+```
+
+16. Start Stream Analytics
+
+Run stream analytics to enrich the data to include the saftey status
+
+17. Check for Data
+
+Check Azure Blob Storage and CosmosDB to see if the data exist in the containers
 
 
 ---
