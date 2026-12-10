@@ -548,5 +548,7 @@ Secrets deployed with the code
 
 ## References
 - https://learn.microsoft.com/en-us/python/api/azure-iot-device/azure.iot.device.aio.iothubdeviceclient?view=azure-python
+- https://learn.microsoft.com/en-us/azure/stream-analytics/blob-storage-azure-data-lake-gen2-output
+- https://learn.microsoft.com/en-us/azure/cosmos-db/use-cases
 
 ---
