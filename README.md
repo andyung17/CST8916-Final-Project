@@ -73,6 +73,77 @@ The system handles real time data that comes from sensors to allow the NCC to kn
 
 ## Implementation Overview
 
+### IoT Sensor Simulation
+
+Python script that simulates three sensors from located at Dow's Lake, Fifth Avenue, and NAC. Readings are captured every 10 seconds and sent as a JSON that describes ice thickness, surface temperature, snow accumulation, and temeprature. A sensor class was created and used a starting configuration file to assign values to the object. Each subsequent reading was the previous value plus a small random step drawn from a bell curve (`random.gauss`), so values change gradually instead of jumping. These readings were sent to IoT hub. 
+
+Repository: https://github.com/andyung17/rideau-canal-sensor-simulation
+
+### Azure IoT Hub configuration
+
+IoT Hub `iothub-rideau-au` was a free tier that had three devices (`dows-lake`, `fifth-avenue`, `nac`). All of the devices had their own  connection string. A consumer group, `asa allowed Stream Analytics to read the messages.
+
+###  Stream Analytics job
+
+A job called `asa-rideau-canal` with 1 streaming unit was reading from the IoT Hub input `iothub-input`. It grouped  readings by location into 5-minute tumbling windows, calculates averages, minimums and maximums, amd assigns a safety status. It then takes the results and stores them into a CosmosDB and Azure Blob Storage
+
+```sql
+-- Finds aggregated values of the data collected from the sensors
+WITH Aggregated AS (
+    SELECT
+        location,
+        System.Timestamp() AS windowEnd,
+        ROUND(AVG(iceThickness), 2)         AS avgIceThickness,
+        MIN(iceThickness)                   AS minIceThickness,
+        MAX(iceThickness)                   AS maxIceThickness,
+        ROUND(AVG(surfaceTemperature), 2)   AS avgSurfaceTemperature,
+        MIN(surfaceTemperature)             AS minSurfaceTemperature,
+        MAX(surfaceTemperature)             AS maxSurfaceTemperature,
+        MAX(snowAccumulation)               AS maxSnowAccumulation,
+        ROUND(AVG(externalTemperature), 2)  AS avgExternalTemperature,
+        COUNT(*)                            AS readingCount
+    FROM [iothub-input] TIMESTAMP BY [timestamp]
+    GROUP BY location, TumblingWindow(minute, 5)
+),
+
+-- Used to classify / assign a new value for saftey status based on averages
+Classified AS (
+    SELECT
+        -- Document id: {location}-{window end timestamp}
+        CONCAT(location, '-', CAST(windowEnd AS nvarchar(max))) AS id,
+        location,
+        windowEnd,
+        avgIceThickness,
+        minIceThickness,
+        maxIceThickness,
+        avgSurfaceTemperature,
+        minSurfaceTemperature,
+        maxSurfaceTemperature,
+        maxSnowAccumulation,
+        avgExternalTemperature,
+        readingCount,
+        CASE
+            WHEN avgIceThickness >= 30 AND avgSurfaceTemperature <= -2 THEN 'Safe'
+            WHEN avgIceThickness >= 25 AND avgSurfaceTemperature <= 0  THEN 'Caution'
+            ELSE 'Unsafe'
+        END AS safetyStatus
+    FROM Aggregated
+)
+
+SELECT * INTO [cosmosdb-output] FROM Classified
+
+SELECT * INTO [blob-output] FROM Classified
+
+```
+
+###  Cosmos DB setup
+
+###  Blob Storage configuration
+
+### Web Dashboard
+
+### Azure App Service deployment
+
 ---
 
 ## Repository Links
@@ -332,21 +403,123 @@ Go to App Service, and use the public IP to view the web application
 
 ## Results and Analysis
 
+### Sample Outputs
+
+Cosmos DB
+```json
+{
+    "id": "Fifth Avenue-2026-12-09T23:50:00.0000000Z",
+    "location": "Fifth Avenue",
+    "windowEnd": "2026-12-09T23:50:00.0000000Z",
+    "avgIceThickness": 26.85,
+    "minIceThickness": 26.57,
+    "maxIceThickness": 27.27,
+    "avgSurfaceTemperature": -1.21,
+    "minSurfaceTemperature": -2.05,
+    "maxSurfaceTemperature": -0.62,
+    "maxSnowAccumulation": 9.48,
+    "avgExternalTemperature": -4.63,
+    "readingCount": 30,
+    "safetyStatus": "Caution",
+    "_rid": "IqwHAIFasgA5AAAAAAAAAA==",
+    "_self": "dbs/IqwHAA==/colls/IqwHAIFasgA=/docs/IqwHAIFasgA5AAAAAAAAAA==/",
+    "_etag": "\"00004300-0000-6100-0000-6b19e92e0000\"",
+    "_attachments": "attachments/",
+    "_ts": 1796860206
+}
+```
+
+Azure Storage Blob
+```json
+{"id":"NAC-2026-12-09T23:00:00.0000000Z","location":"NAC","windowEnd":"2026-12-09T23:00:00.0000000Z","avgIceThickness":31.54,"minIceThickness":31.2,"maxIceThickness":31.93,"avgSurfaceTemperature":-3.28,"minSurfaceTemperature":-3.88,"maxSurfaceTemperature":-2.66,"maxSnowAccumulation":5.07,"avgExternalTemperature":-5.99,"readingCount":30,"safetyStatus":"Safe"}
+```
+
+Dashboard Endpoint `/api/latest`
+```json
+{"mode":"cosmos","generatedAt":"2026-12-10T01:21:10.383Z","staleMinutes":15,"overallStatus":"Caution","locations":[{"id":"Dow's Lake-2026-12-10T00:25:00.0000000Z","location":"Dow's Lake","windowEnd":"2026-12-10T00:25:00.0000000Z","avgIceThickness":33.91,"minIceThickness":33.44,"maxIceThickness":34.6,"avgSurfaceTemperature":-4.95,"minSurfaceTemperature":-5.84,"maxSurfaceTemperature":-4.34,"maxSnowAccumulation":6.42,"avgExternalTemperature":-6.82,"readingCount":30,"safetyStatus":"Safe","ageMinutes":56,"stale":true,"offline":true},{"id":"Fifth Avenue-2026-12-10T00:25:00.0000000Z","location":"Fifth Avenue","windowEnd":"2026-12-10T00:25:00.0000000Z","avgIceThickness":26.89,"minIceThickness":26.56,"maxIceThickness":27.28,"avgSurfaceTemperature":-1.23,"minSurfaceTemperature":-2.12,"maxSurfaceTemperature":-0.51,"maxSnowAccumulation":9.1,"avgExternalTemperature":-4.03,"readingCount":30,"safetyStatus":"Caution","ageMinutes":56,"stale":true,"offline":true},{"id":"NAC-2026-12-10T00:25:00.0000000Z","location":"NAC","windowEnd":"2026-12-10T00:25:00.0000000Z","avgIceThickness":31.58,"minIceThickness":31.31,"maxIceThickness":31.74,"avgSurfaceTemperature":-2.93,"minSurfaceTemperature":-3.62,"maxSurfaceTemperature":-2.29,"maxSnowAccumulation":5.15,"avgExternalTemperature":-5.28,"readingCount":30,"safetyStatus":"Safe","ageMinutes":56,"stale":true,"offline":true}]}
+```
+
+### Data Analysis
+
+Examining the average, minimum, and maxmimum thickness of ice between each sensor 
+
+```sql
+SELECT c.location, COUNT(1) AS windows,
+       AVG(c.avgIceThickness) AS avgIce,
+       MIN(c.minIceThickness) AS minIce,
+       MAX(c.maxIceThickness) AS maxIce
+FROM c GROUP BY c.location
+```
+
+CosmosDB Output: This shows that Dow's Lake during the simulation maintained the needed ice thickness during the collection period for SAFE. However, Fifth avenue data shows that it was always in the Caution territory for the ice thickness part of the check.  
+
+```json
+[
+    {
+        "location": "Fifth Avenue",
+        "windows": 26,
+        "avgIce": 26.928846153846152,
+        "minIce": 26.09,
+        "maxIce": 27.88
+    },
+    {
+        "location": "NAC",
+        "windows": 26,
+        "avgIce": 31.505769230769225,
+        "minIce": 30.65,
+        "maxIce": 32.54
+    },
+    {
+        "location": "Dow's Lake",
+        "windows": 26,
+        "avgIce": 34.00115384615385,
+        "minIce": 32.99,
+        "maxIce": 34.88
+    }
+]
+```
+
+### System Performance Observations
+
+- The IoT hub received about 18 messages a minute
+- The Azure Storage Blob recived data a bit after Cosmos documents
+- During the session, hub received 1,157 messages. About 14% of the 8,000 limit
+- All three devices were connected and sent messages to the Hub
+
+![iothub](iothub.png)
+
+- New data reached the dashboard **after** the window closes
+- Stream Analytics held a steady 7% memory utilization 
+- At the start it was around 13% CPU utilization
+![streamanalyticsmetrics](image.png)
+
+
 ---
 
 ## Challenges and Solutions
-- Had some issues running the commands, switched to WSL and installed some libraries to run some of the `az` commands
-- Had to change resources from Canada-central to belgium-central due to no capacity in that region
+
+Command Issues
+- **Challenge:** Had some issues running certain az commands when creating resources
+- **Solution:** Switched to WSL and installed some libraries to run some of the `az` commands
+
+Region Variance
+- **Challenge:** Canada Central was not available for all cloud services/resources
+- **Solution:** Had to change resources from Canada-central to Belgium-Central due to no capacity in that region
+
+Secrets deployed with the code
+   - **Challenge:** `az webapp up` zips the whole project folder, so the local `.env` file with the Cosmos DB key was uploaded to the server.
+   - **Solution:** Stored the Cosmos DB settings as App Service application settings and deployed from GitHub, where `.env` is excluded by `.gitignore`.
 
 ---
 
 ## AI Tool Disclosure
 - **Tool:** Claude
 - **Purpose:** Code generation, debugging
-- **Extent:** Had AI help create the dashboards, sensors, and give me the CLI commands to create Azure resources. It also reviewed my thought process in design. Final Project `README` was written by me with the other two `READMEs` being written by the AI tool
+- **Extent:** Had AI help create the dashboards, sensors, queries, and give me the CLI commands to create Azure resources. Revisions/double checking was done to ensure all content was understood
 
 ---
 
 ## References
+- https://learn.microsoft.com/en-us/python/api/azure-iot-device/azure.iot.device.aio.iothubdeviceclient?view=azure-python
 
 ---
