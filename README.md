@@ -542,7 +542,7 @@ Secrets deployed with the code
 ## AI Tool Disclosure
 - **Tool:** Claude
 - **Purpose:** Code generation, debugging
-- **Extent:** Had AI help create the dashboards, sensors, queries, and give me the CLI commands to create Azure resources. Revisions/double checking was done to ensure all content was understood
+- **Extent:** Had AI help create the dashboards, sensors, queries, and give me the CLI commands to create Azure resources. Revisions/double checking was done to ensure all content was understood and correct
 
 ---
 
