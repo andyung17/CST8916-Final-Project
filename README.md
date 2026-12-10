@@ -75,7 +75,9 @@ The system handles real time data that comes from sensors to allow the NCC to kn
 
 ### IoT Sensor Simulation
 
-Python script that simulates three sensors from located at Dow's Lake, Fifth Avenue, and NAC. Readings are captured every 10 seconds and sent as a JSON that describes ice thickness, surface temperature, snow accumulation, and temeprature. A sensor class was created and used a starting configuration file to assign values to the object. Each subsequent reading was the previous value plus a small random step drawn from a bell curve (`random.gauss`), so values change gradually instead of jumping. These readings were sent to IoT hub. 
+Python script that simulates three sensors from located at Dow's Lake, Fifth Avenue, and NAC. Readings are captured every 10 seconds and sent as a JSON that describes ice thickness, surface temperature, snow accumulation, and temeprature. A sensor class was created and used a starting configuration file to assign values to the object. Each subsequent reading was the previous value plus a small random step drawn from a bell curve (`random.gauss`), so values change gradually instead of jumping. These readings were sent to IoT hub with metrics being viewable in the dashboard.
+
+![sensor logs](./setup/sensors.png)
 
 Repository: https://github.com/andyung17/rideau-canal-sensor-simulation
 
@@ -83,9 +85,13 @@ Repository: https://github.com/andyung17/rideau-canal-sensor-simulation
 
 IoT Hub `iothub-rideau-au` was a free tier that had three devices (`dows-lake`, `fifth-avenue`, `nac`). All of the devices had their own  connection string. A consumer group, `asa allowed Stream Analytics to read the messages.
 
+![01-iot-hub-devices](./screenshots/01-iot-hub-devices.png)
+
 ###  Stream Analytics job
 
 A job called `asa-rideau-canal` with 1 streaming unit was reading from the IoT Hub input `iothub-input`. It grouped  readings by location into 5-minute tumbling windows, calculates averages, minimums and maximums, amd assigns a safety status. It then takes the results and stores them into a CosmosDB and Azure Blob Storage
+
+![03-stream-analytics-query](./screenshots/03-stream-analytics-query.png)
 
 ```sql
 -- Finds aggregated values of the data collected from the sensors
@@ -136,13 +142,30 @@ SELECT * INTO [blob-output] FROM Classified
 
 ```
 
+![04-stream-analytics-running](./screenshots/04-stream-analytics-running.png)
+
 ###  Cosmos DB setup
+An account called `cosmos-rideau-au-be` with settings of serverless located in Belgium Central with a database named `RideauCanalDB` and container called `SensorAggregations`. The partition key was `/location`, and each document ID is `{location}-{window end time}`. The dashboard reads from this container to get the data and is efficient since location / likeminded data is in the same location.
+
+![05-cosmos-db-data](./screenshots/05-cosmos-db-data.png)
 
 ###  Blob Storage configuration
+A storage account called `strideaucanalau` with container `historical-data` was used to store historical data from Stream Analytics. T archived data was aggregated in the following format: JSON under `aggregations/{date}/{time}`. This grouped events together per day, under each hour (0-23)
+
+![06-blob-storage-files](./screenshots/06-blob-storage-files.png)
+![06-blob-storage-files-data](./screenshots/06-blob-storage-files-data.png)
+
 
 ### Web Dashboard
+A Node.js and Express app that reads from Cosmos DB. The endpoint of `/api/latest` returns the newest window for each location with the overall status. The endpoint of `/api/history` returns the last hour for the charts. The frontend was built with HTML, CSS, JavaScript and Chart.js, with refreshes every 30 seconds.
+https://github.com/andyung17/rideau-canal-dashboard
+
+![07-dashboard-local](./screenshots/07-dashboard-local.png)
 
 ### Azure App Service deployment
+The dashboard runs on a linux free plan in App Service plan located in Belgium-Central (Node 22 LTS), deployed from my GitHub repository. The Cosmos DB connection settings were stored as App Service application settings, so no secrets were in the live code. This allows anyone with the public IP to access the dashboard (while service is still running).
+
+![08-dashboard-azure](./screenshots/08-dashboard-azure.png)
 
 ---
 
@@ -505,6 +528,10 @@ Command Issues
 Region Variance
 - **Challenge:** Canada Central was not available for all cloud services/resources
 - **Solution:** Had to change resources from Canada-central to Belgium-Central due to no capacity in that region
+
+Node Deprecation
+- **Challenge:** Tried using `Node 20` for the version for App Service, but was deprecated in Azure
+- **Solution:** Changed versioning to `Node 22` without issues
 
 Secrets deployed with the code
    - **Challenge:** `az webapp up` zips the whole project folder, so the local `.env` file with the Cosmos DB key was uploaded to the server.
