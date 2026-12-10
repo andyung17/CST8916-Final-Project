@@ -509,12 +509,12 @@ CosmosDB Output: This shows that Dow's Lake during the simulation maintained the
 - During the session, hub received 1,157 messages. About 14% of the 8,000 limit
 - All three devices were connected and sent messages to the Hub
 
-![iothub](iothub.png)
+![iothub](./setup/iothub.png)
 
 - New data reached the dashboard **after** the window closes
 - Stream Analytics held a steady 7% memory utilization 
 - At the start it was around 13% CPU utilization
-![streamanalyticsmetrics](image.png)
+![streamanalyticsmetrics](./setup/graph.png)
 
 
 ---
@@ -550,5 +550,6 @@ Secrets deployed with the code
 - https://learn.microsoft.com/en-us/python/api/azure-iot-device/azure.iot.device.aio.iothubdeviceclient?view=azure-python
 - https://learn.microsoft.com/en-us/azure/stream-analytics/blob-storage-azure-data-lake-gen2-output
 - https://learn.microsoft.com/en-us/azure/cosmos-db/use-cases
+
 
 ---
