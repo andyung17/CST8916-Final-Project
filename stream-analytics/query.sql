@@ -1,13 +1,4 @@
--- Rideau Canal Skateway: Stream Analytics query
---
--- Input:   [iothub-input]      IoT Hub, JSON readings every 10 s per device
--- Outputs: [cosmosdb-output]   Cosmos DB, RideauCanalDB / SensorAggregations
---          [blob-output]       Blob Storage, historical-data container
---
--- Step 1: group readings into 5-minute tumbling windows per location.
--- Step 2: add the document id and the safety status.
--- Step 3: send the same result to both outputs.
-
+-- Finds aggregated values of the data collected from the sensors
 WITH Aggregated AS (
     SELECT
         location,
@@ -25,6 +16,7 @@ WITH Aggregated AS (
     GROUP BY location, TumblingWindow(minute, 5)
 ),
 
+-- Used to classify / assign a new value for saftey status based on averages
 Classified AS (
     SELECT
         -- Document id: {location}-{window end timestamp}

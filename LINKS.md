@@ -26,4 +26,4 @@
 
 ## Demo
 
-- **Video Demo:** 🎥 [Watch Demo Video](https://youtu.be/EZyWg6ebx6A)
+- **Video Demo:** 🎥 [Watch Demo Video](https://youtu.be/l1tmc-kQ2jQ)

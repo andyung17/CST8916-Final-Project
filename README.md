@@ -87,7 +87,7 @@ The system handles real time data that comes from sensors to allow the NCC to kn
 
 ## Video Demonstration
 
-🎥 [Watch Demo Video]()
+🎥 [Watch Demo Video](https://youtu.be/l1tmc-kQ2jQ)
 
 ---
 
@@ -227,16 +227,8 @@ Connect Stream Analytics to CosmosDB and Azure Blob Storage for data to viewed f
 This query will be necessary to analyze the simulated data to then determine the saftey condition
 
 ```sql
--- Rideau Canal Skateway: Stream Analytics query
---
--- Input:   [iothub-input]      IoT Hub, JSON readings every 10 s per device
--- Outputs: [cosmosdb-output]   Cosmos DB, RideauCanalDB / SensorAggregations
---          [blob-output]       Blob Storage, historical-data container
---
--- Step 1: group readings into 5-minute tumbling windows per location.
--- Step 2: add the document id and the safety status.
--- Step 3: send the same result to both outputs.
 
+-- Finds aggregated values of the data collected from the sensors
 WITH Aggregated AS (
     SELECT
         location,
@@ -254,6 +246,7 @@ WITH Aggregated AS (
     GROUP BY location, TumblingWindow(minute, 5)
 ),
 
+-- Used to classify / assign a new value for saftey status based on averages
 Classified AS (
     SELECT
         -- Document id: {location}-{window end timestamp}
@@ -291,28 +284,49 @@ Run stream analytics to enrich the data to include the saftey status
 
 Check Azure Blob Storage and CosmosDB to see if the data exist in the containers
 
-18. Deploy to App Service
+18. Create the App Service
 
-Clone the rideau canal dashboard repo. From the root of the [Dashboard](https://github.com/andyung17/rideau-canal-dashboard) directory we will deploy the application to App Service.
+Plan of F1 is free and provides hosting for the dashboard.
 
-```
-app="rideau-canal-dashboard-yourinitials"
+    ```bash
+    app="rideau-canal-dashboard-au"
+    az appservice plan create --name plan-rideau-canal --resource-group rg-rideau-canal \
+      --sku F1 --is-linux --location belgiumcentral
+    az webapp create --name "$app" --resource-group rg-rideau-canal \
+      --plan plan-rideau-canal --runtime "NODE:22-lts"
+    ```
+
+19. Deploy from GitHub to App Service
+
+In the Azure Portal, open the web app, go to **Deployment Center**, choose **GitHub** as the source, and select the dashboard repository and the `main` branch. Azure builds the app with `npm install` and redeploys it on every push. The `.env` file is never part of the repository, so the Cosmos DB key is not uploaded.
+
+20. Configure Connections
+
+The deployed app reads its settings from App Service application settings. Setup the connection string in the settings.
+
+```bash
 cosmos="cosmos-rideau-au-be"
+az webapp config appsettings set --resource-group rg-rideau-canal --name "$app" -o none --settings \
+    COSMOS_ENDPOINT="$(az cosmosdb show --name "$cosmos" --resource-group rg-rideau-canal --query documentEndpoint -o tsv | tr -d '\r')" \
+    COSMOS_KEY="$(az cosmosdb keys list --name "$cosmos" --resource-group rg-rideau-canal --query primaryMasterKey -o tsv | tr -d '\r')" \
+    COSMOS_DATABASE="RideauCanalDB" \
+    COSMOS_CONTAINER="SensorAggregations"
 
-cat > .env <<EOF
-COSMOS_ENDPOINT=$(az cosmosdb show --name "$cosmos" --resource-group rg-rideau-canal --query documentEndpoint -o tsv | tr -d '\r')
-COSMOS_KEY=$(az cosmosdb keys list --name "$cosmos" --resource-group rg-rideau-canal --query primaryMasterKey -o tsv | tr -d '\r')
-COSMOS_DATABASE=RideauCanalDB
-COSMOS_CONTAINER=SensorAggregations
-PORT=3000
-LOCATIONS=Dow's Lake,Fifth Avenue,NAC
-STALE_MINUTES=15
-DEMO_MODE=false
-EOF
-
-az webapp up --name "$app" --resource-group rg-rideau-canal \
-  --runtime "NODE:22-lts" --sku F1 --location belgiumcentral
+az webapp restart --resource-group rg-rideau-canal --name "$app"
 ```
+
+21. View the Dashboard
+
+Look at the App Service URL to see the live dashboard. Can also look at the Express Endpoints to see if it works. 
+
+```
+https://rideau-canal-dashboard-au.azurewebsites.net
+https://rideau-canal-dashboard-au.azurewebsites.net/api/health
+```
+
+22. Open the Dashboard
+
+Go to App Service, and use the public IP to view the web application
 
 ---
 
