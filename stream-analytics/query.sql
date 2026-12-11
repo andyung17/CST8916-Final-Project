@@ -41,6 +41,7 @@ Classified AS (
     FROM Aggregated
 )
 
+-- writing the output to both storages 
 SELECT * INTO [cosmosdb-output] FROM Classified
 
 SELECT * INTO [blob-output] FROM Classified
