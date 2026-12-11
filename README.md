@@ -474,7 +474,7 @@ SELECT c.location, COUNT(1) AS windows,
 FROM c GROUP BY c.location
 ```
 
-CosmosDB Output: This shows that Dow's Lake during the simulation maintained the needed ice thickness during the collection period for SAFE. However, Fifth avenue data shows that it was always in the Caution territory for the ice thickness part of the check.  
+CosmosDB Output: This shows that Dow's Lake during the simulation maintained the needed ice thickness during the collection period for SAFE. However, Fifth avenue data shows that it was always in the Caution territory for the ice thickness part of the check. Helpful in this situation to determine which location may drive or influence the saftey the most.  
 
 ```json
 [
@@ -542,7 +542,7 @@ Secrets deployed with the code
 ## AI Tool Disclosure
 - **Tool:** Claude
 - **Purpose:** Code generation, debugging
-- **Extent:** Had AI help create the dashboards, sensors, queries, and give me the CLI commands to create Azure resources. Revisions/double checking was done to ensure all content was understood and correct
+- **Extent:** Had AI help create the dashboards, sensors, queries, and give me the CLI commands to create Azure resources. Revisions/double checking with adequate comments was done/created to ensure all content was understood and correct
 
 ---
 

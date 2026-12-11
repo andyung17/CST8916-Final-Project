@@ -32,6 +32,7 @@ Classified AS (
         maxSnowAccumulation,
         avgExternalTemperature,
         readingCount,
+        -- calculating the new saftey status
         CASE
             WHEN avgIceThickness >= 30 AND avgSurfaceTemperature <= -2 THEN 'Safe'
             WHEN avgIceThickness >= 25 AND avgSurfaceTemperature <= 0  THEN 'Caution'
