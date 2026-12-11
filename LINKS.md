@@ -21,7 +21,7 @@
 
 ### 3. Web Dashboard Repository
 
-- **URL:** [Dashboard]([https://github.com/andyung17/CST8916-Final-Project](https://github.com/andyung17/rideau-canal-dashboard))
+- **URL:** [Dashboard]([https://github.com/andyung17/CST8916-Final-Project](https://github.com/andyung17/rideau-canal-dashboard)
 - **Description:** Web dashboard application
 
 ## Demo
