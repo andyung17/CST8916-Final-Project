@@ -356,6 +356,7 @@ Classified AS (
         maxSnowAccumulation,
         avgExternalTemperature,
         readingCount,
+        -- calculating the new saftey status
         CASE
             WHEN avgIceThickness >= 30 AND avgSurfaceTemperature <= -2 THEN 'Safe'
             WHEN avgIceThickness >= 25 AND avgSurfaceTemperature <= 0  THEN 'Caution'
@@ -364,9 +365,11 @@ Classified AS (
     FROM Aggregated
 )
 
+-- writing the output to both storages 
 SELECT * INTO [cosmosdb-output] FROM Classified
 
 SELECT * INTO [blob-output] FROM Classified
+
 
 ```
 
